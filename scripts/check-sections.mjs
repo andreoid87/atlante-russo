@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+async function load(entry){const b=await build({entryPoints:[entry],bundle:true,write:false,platform:'node',format:'esm'});return import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'))}
+const c=await load('app/canvas-domain.ts'),d=await load('app/notebook-domain.ts');
+const legacy={version:2,workspaceRevision:2,maps:[{id:'possessivi',title:'Aggettivi possessivi',topic:'old-topic',subtitle:'Old subtitle',kind:'topic',nodes:[{id:'m',title:'мой',russian:'мой',translation:'mio',body:'Personal note',color:'blue',x:80,y:150},{id:'outside',title:'моя',body:'A second note',color:'blue',x:1200,y:900}],edges:[]}],lexicon:[],trash:[],crossLinks:[]};
+const before=structuredClone(legacy),book=d.migrateNotebook(legacy),map=book.maps[0];
+assert.deepEqual(legacy,before,'Upgrade does not mutate its input');assert.deepEqual(map.nodes,legacy.maps[0].nodes.map(({russian,...n})=>n),'Upgrade preserves notes and positions while removing the duplicate Russian field');assert.equal(map.title,'Aggettivi possessivi');assert.equal(map.topic,map.title);assert.deepEqual(map.sections,[]);assert.equal(book.maps.length,1);assert.deepEqual(d.migrateNotebook(book),book);
+c.renameMap(map,'I miei possessivi');assert.equal(map.topic,'I miei possessivi');
+c.saveSection(map,{id:'singolare',title:'Singolare',x:40,y:80,width:600,height:360});assert.equal(map.nodes[0].sectionId,'singolare');assert.equal(map.nodes[1].sectionId,undefined);
+const one=structuredClone(map.nodes[0]),outside=structuredClone(map.nodes[1]);c.moveSection(map,'singolare',140,180);assert.equal(map.nodes[0].x,one.x+100);assert.equal(map.nodes[0].y,one.y+100);assert.deepEqual(map.nodes[1],outside);
+c.resizeSection(map,'singolare',160,100);const frame=map.sections[0];assert.ok(frame.x+frame.width>map.nodes[0].x+208);assert.ok(frame.y+frame.height>map.nodes[0].y);
+map.nodes[1].x=map.nodes[0].x;map.nodes[1].y=map.nodes[0].y;c.assignCardSection(map,'outside');assert.equal(map.nodes[1].sectionId,'singolare');
+map.nodes[1].x=2000;map.nodes[1].y=1800;c.assignCardSection(map,'outside');assert.equal(map.nodes[1].sectionId,undefined);
+c.putCardInSection(map,'outside','singolare');assert.equal(map.nodes[1].sectionId,'singolare');assert.notEqual(map.nodes[1].y,map.nodes[0].y,'Explicit placement avoids overlapping cards');
+const members=structuredClone(map.nodes);c.removeSection(map,'singolare');assert.equal(map.sections.length,0);assert.deepEqual(map.nodes.map(({sectionId,...n})=>n),members.map(({sectionId,...n})=>n),'Deleting a section never deletes or moves cards');
+c.saveSection(map,{id:'restore-test',title:'Sezione da ripristinare',x:40,y:80,width:600,height:500});
+d.trashNodes(book,map.id,['m']);c.removeSection(map,'restore-test');d.restoreNode(book,book.trash[0].id);assert.equal(map.nodes.find(n=>n.id==='m').sectionId,undefined,'Restoring after deleting a section clears the obsolete membership');
+book.maps.push({id:'two',title:'Seconda',subtitle:'',topic:'Seconda',kind:'topic',sections:[],nodes:[{...outside,id:'two-card'}],edges:[]});
+book.crossLinks=[{id:'relation',fromMap:map.id,from:'m',toMap:'two',to:'two-card',label:'Relazione'}];
+const snapshot=structuredClone(book);c.trashMap(book,map.id);assert.equal(book.maps.length,1);assert.equal(book.crossLinks.length,0);assert.ok(d.validNotebook(book));
+c.trashMap(book,'two');assert.equal(book.maps.length,0);assert.ok(d.validNotebook(book),'An empty notebook is supported after deleting the final map');
+const first=book.mapTrash.find(t=>t.map.id===map.id),second=book.mapTrash.find(t=>t.map.id==='two');c.restoreMap(book,first.id);assert.equal(book.crossLinks.length,0);c.restoreMap(book,second.id);assert.deepEqual(book.crossLinks,snapshot.crossLinks,'Relations return even when two endpoint maps are restored separately');assert.deepEqual(book.maps,snapshot.maps);assert.ok(d.validNotebook(book));
+const invalid=structuredClone(book);invalid.maps[0].sections=[{id:'bad',title:'Bad',x:2990,y:0,width:600,height:200}];assert.equal(d.validNotebook(invalid),false);
+console.log('PASS: lossless canvas upgrade, title/topic alias, section grouping and movement, resize limits, membership, deletion without card loss, map/card restoration and cross-map links, deleting the final map.');

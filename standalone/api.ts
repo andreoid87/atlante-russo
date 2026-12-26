@@ -1,5 +1,6 @@
 type Session={token:string;subject:string;expiresAt:number};
 const SESSION='atlante-session-v1';
+export const localOnly=import.meta.env.VITE_LOCAL_ONLY==='true';
 export const apiBase=(import.meta.env.VITE_API_BASE||'http://localhost:8787').replace(/\/$/,'');
 export function getSession():Session|null {
   try {const s=JSON.parse(sessionStorage.getItem(SESSION)||'null');return s&&typeof s.token==='string'&&typeof s.subject==='string'&&s.expiresAt>Date.now()?s:null}catch{return null}

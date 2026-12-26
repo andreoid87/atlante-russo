@@ -2,6 +2,8 @@
 
 Il frontend React viene compilato come sito statico in `dist-pages`. Il Worker in `standalone/worker.ts` espone l'API e usa D1 per quaderni e revisioni. L'accesso usa Google Identity Services e token di sessione firmati dal Worker. Ogni quaderno è associato al subject Google verificato. Nessun dato personale va inserito nel repository pubblico.
 
+La pubblicazione Pages funziona subito in modalità locale quando `VITE_API_BASE` non è impostata. I dati restano nel browser. Esportare periodicamente il quaderno. Dopo la configurazione del backend, impostare la variabile e ripubblicare. Esportare prima il quaderno locale e importarlo nel nuovo account.
+
 ## Configurazione iniziale
 
 1. Accedere a Cloudflare con `npx wrangler login`.

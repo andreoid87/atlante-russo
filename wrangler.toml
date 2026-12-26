@@ -9,5 +9,5 @@ ALLOWED_ORIGINS = "http://localhost:5173,https://andreoid87.github.io"
 [[d1_databases]]
 binding = "DB"
 database_name = "atlante-russo"
-database_id = "00000000-0000-4000-8000-000000000000"
+database_id = "96be59ed-a56e-46fb-bf4f-fbfa379f09e4"
 migrations_dir = "drizzle"

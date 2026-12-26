@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import Board from '../app/board';
 import '../app/globals.css';
-import {apiBase,getSession,setSession,clearSession} from './api';
+import {apiBase,localOnly,getSession,setSession,clearSession} from './api';
 
 declare global {
   interface Window {google?:{accounts:{id:{initialize:(options:{client_id:string;callback:(r:{credential:string})=>void})=>void;renderButton:(el:HTMLElement,options:Record<string,string>)=>void;disableAutoSelect:()=>void}}}}
@@ -17,7 +17,7 @@ function App(){
    return()=>window.removeEventListener('atlante-session-expired',expire);
  },[]);
  useEffect(()=>{
-   if(session)return;
+   if(session||localOnly)return;
    let live=true;
    async function setup(){
     try{
@@ -44,6 +44,7 @@ function App(){
    }
    setup();return()=>{live=false};
  },[session]);
+ if(localOnly)return <><div role="status" style={{padding:"8px 16px",fontSize:14}}>Modalità locale · il quaderno resta su questo dispositivo. Usa Esporta quaderno per conservarne una copia.</div><Board/></>;
  if(!session)return <main style={{maxWidth:480,margin:'12vh auto',padding:24}}><h1>Atlante russo</h1><p>Accedi per aprire il tuo quaderno.</p><div ref={button}/>{message&&<p role="status">{message}</p>}</main>;
  return <><div style={{display:'flex',justifyContent:'flex-end',padding:'4px 12px'}}><button onClick={()=>{clearSession();window.google?.accounts.id.disableAutoSelect();setCurrent(null)}}>Esci</button></div><Board key={session.subject}/></>;
 }

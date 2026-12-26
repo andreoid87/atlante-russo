@@ -12,7 +12,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: ${{ vars.VITE_API_BASE != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +22,7 @@ jobs:
       - run: npm ci
       - run: npm run check:standalone
       - name: Verifica indirizzo API
+        if: ${{ vars.VITE_API_BASE != '' }}
         env:
           API_BASE: ${{ vars.VITE_API_BASE }}
         run: |
@@ -31,6 +31,7 @@ jobs:
         env:
           PAGES_BASE: /atlante-russo/
           VITE_API_BASE: ${{ vars.VITE_API_BASE }}
+          VITE_LOCAL_ONLY: ${{ vars.VITE_API_BASE == '' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist-pages

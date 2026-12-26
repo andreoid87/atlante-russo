@@ -3,7 +3,7 @@ main = "standalone/worker.ts"
 compatibility_date = "2026-05-15"
 
 [vars]
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "556506606447-mgl813odrv3oklhlupdl89hnm7i99gdq.apps.googleusercontent.com"
 ALLOWED_ORIGINS = "http://localhost:5173,https://andreoid87.github.io"
 
 [[d1_databases]]

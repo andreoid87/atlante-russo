@@ -1,0 +1,46 @@
+name: Pubblica Atlante russo
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: atlante-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    if: ${{ vars.VITE_API_BASE != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run check:standalone
+      - name: Verifica indirizzo API
+        env:
+          API_BASE: ${{ vars.VITE_API_BASE }}
+        run: |
+          node -e "const u=new URL(process.env.API_BASE);if(u.protocol!=='https:')throw Error('VITE_API_BASE deve essere un URL HTTPS')"
+      - run: npm run build:pages
+        env:
+          PAGES_BASE: /atlante-russo/
+          VITE_API_BASE: ${{ vars.VITE_API_BASE }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-pages
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Pubblica su GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
